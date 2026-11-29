@@ -7,9 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>電車表示器</title>
+<meta name="theme-color" content="#16233c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;background:#0f1a30;overscroll-behavior:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#16233c;overscroll-behavior:none}
 body{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans CJK JP','Yu Gothic',sans-serif;color:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #stage{position:absolute;left:50%;top:50%;width:1180px;height:820px;background:#16233c;overflow:hidden;transform-origin:0 0}
@@ -29,6 +32,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .fsb{height:48px;padding:0 20px;border-radius:12px;background:#223457;display:flex;align-items:center;gap:10px;font-size:18px;letter-spacing:.1em;color:#d0d9ea;margin-left:auto;margin-right:26px}
 .fsb svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .fsb:active{background:#3a5080}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:1000px;background:#e4cf2a;color:#111;border-radius:12px;padding:10px 22px;font-size:17px;letter-spacing:.04em;z-index:20;display:none;text-align:center}
+#toast.on{display:block}
 /* ---- display ---- */
 .disp{position:absolute;left:40px;right:40px;top:114px;height:466px;background:#000;border:3px solid #4a5565;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .view{display:none;flex:1;flex-direction:column;min-height:0}.view.on{display:flex}
@@ -48,8 +53,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .lb{background:#2c4f7a;font-size:19px;letter-spacing:.12em;padding:6px 16px;border-radius:4px;flex:none}
 .nn .n{font-size:42px;letter-spacing:.06em}.nn small{font-size:18px;color:#d3dcec;letter-spacing:.08em}
 .tk{height:56px;flex:none;background:#000;color:#f1a21b;font-size:30px;letter-spacing:.09em;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
-.tk span{display:inline-block;padding-left:100%;animation:mq 20s linear infinite}
-@keyframes mq{to{transform:translateX(-100%)}}
+.tk span{display:inline-block;white-space:nowrap;padding-left:28px;animation:mq 20s linear infinite;will-change:transform}
+.tk em{font-style:normal;padding-right:140px}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .sbody{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 40px;text-align:center}
 .sm{font-size:68px;letter-spacing:.1em;font-weight:500}.ss{font-size:30px;letter-spacing:.1em;color:#e8e8e8}
 .cd{margin-top:8px;display:flex;align-items:center;gap:22px;font-size:26px;letter-spacing:.1em}
@@ -258,6 +264,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
   </div>
  </section>
 
+ <div id="toast"></div>
  <!-- 音楽バー -->
  <div class="music" id="music">
   <div class="cov" id="cov"></div>
@@ -321,7 +328,7 @@ function render(){
  $('n2').textContent=b.n;$('n2e').textContent=b.e;$('n3').textContent=c.n;$('n3e').textContent=c.e;
  $('bdE').textContent=S.express?'Express':'Local';
  var bb=$('bdB');bb.textContent=S.express?'急行':'普通';bb.className=S.express?'exp':'loc';
- var tk=(S.express?'この電車は急行です。':'この電車は普通です。')+'次は、'+a.n+'、'+a.n+'です。'+b.n+'、'+c.n+'の順に参ります。'+(cfg.ticker?'　　'+cfg.ticker:'');
+ var tk=(S.express?'この電車は急行です。':'この電車は普通です。')+'次は、'+a.n+'です。その後、'+b.n+'、'+c.n+'の順に参ります。'+(cfg.ticker?'　　'+cfg.ticker:'');
  setTicker($('tkN'),tk);
  for(var i=1;i<=3;i++){$('kn'+i).textContent=st(i-1).n;document.querySelector('.k[data-k="'+i+'"]').classList.toggle('on',S.mode==='normal'&&S.passed===i-1)}
  $('knE').textContent=S.mode==='stop'?'再開する':'見合わせ';
@@ -332,9 +339,11 @@ function render(){
  else{dot.className='dot';$('stxt').textContent='運行中'}
 }
 function setTicker(el,t){
- if(el.textContent===t)return;
- el.textContent=t;el.style.animationDuration=Math.max(14,t.length*.42)+'s';
- el.style.animation='none';void el.offsetWidth;el.style.animation='';el.style.animationDuration=Math.max(14,t.length*.42)+'s';
+ if(el.dataset.t===t)return;
+ el.dataset.t=t;el.innerHTML='';
+ for(var i=0;i<2;i++){var e=document.createElement('em');e.textContent=t;el.appendChild(e)}
+ var unit=t.length*34+140+14,dur=Math.max(8,unit/110);
+ el.style.animation='none';void el.offsetWidth;el.style.animation='mq '+dur+'s linear infinite';
 }
 function clock(){var d=new Date();$('clk').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 
@@ -350,14 +359,14 @@ function doorClose(){
  $('dSide').textContent=side+'側のドアが閉まります';
  $('dEn').textContent='Doors on the '+(side==='左'?'left':'right')+' side are closing. Please stand clear.';
  $('eL').classList.toggle('on',side==='左');$('eR').classList.toggle('on',side==='右');
- render();playSound('chime');
+ setTicker($('tkD'),'ご注意ください。駆け込み乗車はおやめください');render();playSound('chime');
  doorTimer=setTimeout(function(){S.mode='normal';render()},6500);
 }
 function toggleStop(){
  if(S.mode==='stop'){clearModes();S.mode='normal';render();return}
  clearModes();S.mode='stop';
  var sec=Math.max(3,+cfg.stopSec||15);S.stopEnd=Date.now()+sec*1000;
- render();tickStop(sec);
+ setTicker($('tkS'),'ご迷惑をおかけしております。しばらくお待ちください');render();tickStop(sec);
  cdTimer=setInterval(function(){tickStop(sec)},100);
  stopTimer=setTimeout(function(){clearModes();S.mode='normal';render()},sec*1000);
 }
@@ -852,7 +861,8 @@ addEventListener('resize',fitStage);fitStage();
   else hintFs();
   b.blur();
  });
- function hintFs(){b.lastChild.textContent='共有からホーム画面に追加';setTimeout(lbl,3500)}
+ function hintFs(){var t=$('toast');t.textContent='このブラウザでは全画面にできません。共有ボタンの「ホーム画面に追加」から開くと、全画面で使えます';t.classList.add('on');clearTimeout(hintFs.t);hintFs.t=setTimeout(function(){t.classList.remove('on')},6000)}
+ if(window.navigator.standalone||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)b.style.display='none';
  ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){document.addEventListener(n,function(){lbl();fitStage()})});
 })();
 
